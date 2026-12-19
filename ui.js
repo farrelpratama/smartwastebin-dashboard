@@ -54,6 +54,25 @@ const UI = {
     this.addLog('Log dibersihkan. Menunggu paket telemetri berikutnya.');
   },
 
+  resetDashboard() {
+    this.elements.capacityValue.textContent = '0%';
+    this.elements.capacityBar.style.width = '0%';
+    this.elements.capacityBar.style.backgroundColor = 'var(--bar-green)';
+    this.elements.capacityProgress.setAttribute('aria-valuenow', '0');
+
+    this.elements.binStatusBadge.textContent = 'MENUNGGU DATA';
+    this.elements.binStatusBadge.className = 'status-pill status-idle';
+    this.elements.binStatusDesc.textContent =
+      'Belum ada paket MQTT masuk. Jalankan perangkat ESP32 atau gunakan panel simulasi di bawah.';
+    this.elements.alertBanner.hidden = true;
+
+    this.elements.lidStatusBadge.textContent = 'TERTUTUP';
+    this.elements.lidStatusBadge.className = 'status-pill status-closed';
+    this.elements.lidStatusDesc.textContent = 'Servo SG90 pada posisi 0 derajat (tertutup).';
+
+    this.elements.lastUpdate.textContent = 'Belum ada pembaruan';
+  },
+
   updateDashboard(data, sourceLabel = 'Broker MQTT') {
     const kapasitas = Math.min(Math.max(Math.round(Number(data.kapasitas)) || 0, 0), 100);
     this.elements.capacityValue.textContent = `${kapasitas}%`;

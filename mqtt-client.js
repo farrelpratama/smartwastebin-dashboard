@@ -121,6 +121,7 @@ const simLidSelect = document.getElementById('simLidSelect');
 const simRuleHint = document.getElementById('simRuleHint');
 const simCustomForm = document.getElementById('simCustomForm');
 const btnSimAuto = document.getElementById('btnSimAuto');
+const btnSimReset = document.getElementById('btnSimReset');
 const btnClearLog = document.getElementById('btnClearLog');
 
 function syncCapacityControls() {
@@ -191,10 +192,18 @@ btnSimAuto.addEventListener('click', () => {
   }, 2500);
 });
 
-btnClearLog.addEventListener('click', () => {
-  UI.clearLog();
+btnSimReset.addEventListener('click', () => {
+  stopAutoSimulation();
+  if (pendingEchoTimer) {
+    clearTimeout(pendingEchoTimer);
+    pendingEchoTimer = null;
+  }
+  simCapacityInput.value = '0';
+  simLidSelect.value = 'TERTUTUP';
+  syncCapacityControls();
+  UI.resetDashboard();
+  UI.addLog('Simulasi direset ke kondisi awal (0%).');
 });
-
 
 btnClearLog.addEventListener('click', () => {
   UI.clearLog();
