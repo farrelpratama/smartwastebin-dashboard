@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Smart Waste Bin IoT Dashboard</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js" defer></script>
   <script src="ui.js" defer></script>
@@ -11,61 +12,117 @@
 </head>
 <body>
   <div class="container">
-    <header>
+    <header class="page-header">
       <div class="title-group">
         <h1>Smart Waste Bin Monitoring</h1>
-        <p>Broker: <code>broker.hivemq.com</code> | Topik: <code id="topicLabel">iot/smartbin/status/farrel25</code></p>
+        <p class="subtitle">Broker: <code>broker.hivemq.com</code> | Topik: <code id="topicLabel">iot/smartbin/status/kelompokiot5</code></p>
       </div>
-      <div class="connection-badge">
-        <span id="connDot" class="dot"></span>
-        <span id="connText">Menghubungkan...</span>
+      <div class="header-controls">
+        <div id="connBadge" class="connection-badge" role="status" aria-live="polite">
+          <span id="connDot" class="dot connecting" aria-hidden="true"></span>
+          <span id="connText">Menghubungkan ke broker...</span>
+        </div>
+        <button type="button" id="themeToggleBtn" class="btn btn-secondary" aria-pressed="false">Tema Terang</button>
       </div>
     </header>
 
-    <div id="alertBanner" class="alert-banner">
-       PERINGATAN: Kapasitas tempat sampah telah mencapai batas penuh (≥ 85%). Tutup dikunci otomatis!
-    </div>
+    <main>
+      <div id="alertBanner" class="alert-banner" role="alert" aria-live="assertive" hidden>
+        PERINGATAN: Kapasitas tempat sampah telah mencapai batas penuh (85% atau lebih). Tutup dikunci otomatis!
+      </div>
 
-    <div class="grid">
-      <div class="card">
-        <div>
-          <div class="card-label">Kapasitas Terisi</div>
-          <div class="card-value" id="capacityValue">0%</div>
+      <section class="metrics-section" aria-labelledby="metricsHeading">
+        <h2 id="metricsHeading" class="section-title">Status Telemetri Real-Time</h2>
+        <div class="metrics-grid">
+          <article class="card card-primary">
+            <div class="card-top">
+              <div class="card-label">Kapasitas Terisi</div>
+              <div class="card-value" id="capacityValue">0%</div>
+            </div>
+            <div class="card-bottom">
+              <div id="capacityProgress" class="progress-wrapper" role="progressbar" aria-label="Kapasitas tempat sampah" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div id="capacityBar" class="progress-fill"></div>
+              </div>
+              <p class="card-subtext">Batas kunci otomatis pada kapasitas 85%.</p>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-top">
+              <div class="card-label">Status Tempat Sampah</div>
+              <div id="binStatusBadge" class="status-pill status-idle">MENUNGGU DATA</div>
+            </div>
+            <p id="binStatusDesc" class="card-subtext">Belum ada paket MQTT masuk. Jalankan perangkat ESP32 atau gunakan panel simulasi di bawah.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-top">
+              <div class="card-label">Status Tutup Otomatis</div>
+              <div id="lidStatusBadge" class="status-pill status-closed">TERTUTUP</div>
+            </div>
+            <p id="lidStatusDesc" class="card-subtext">Servo SG90 pada posisi 0 derajat (tertutup).</p>
+          </article>
         </div>
-        <div>
-          <div class="progress-wrapper">
-            <div id="capacityBar" class="progress-fill"></div>
+      </section>
+
+      <section class="sim-panel" aria-labelledby="simHeading">
+        <div class="sim-header">
+          <div class="sim-header-top">
+            <h2 id="simHeading" class="section-title">Mode Data &amp; Simulasi MQTT</h2>
+            <div class="mode-switch" role="group" aria-label="Pilih mode sumber data">
+              <button type="button" id="btnModeLive" class="btn btn-mode" aria-pressed="true">Mode Live</button>
+              <button type="button" id="btnModeSim" class="btn btn-mode" aria-pressed="false">Mode Simulasi</button>
+            </div>
           </div>
-          <p class="card-subtext">Batas penuh otomatis: 85%</p>
+          <p id="simModeNote" class="sim-note">Mode Live aktif: dashboard mengikuti data MQTT asli (atau 0% jika belum ada data live).</p>
         </div>
-      </div>
 
-      <div class="card">
-        <div>
-          <div class="card-label">Status Tempat Sampah</div>
-          <div id="binStatusBadge" class="status-pill status-ok">MENUNGGU DATA</div>
+        <div class="sim-presets" role="group" aria-label="Preset skenario simulasi">
+          <button type="button" id="btnSimNormal" class="btn btn-normal">Kirim Kondisi Normal (35%)</button>
+          <button type="button" id="btnSimOpen" class="btn btn-info">Simulasi Buang Sampah (55%, Tutup Terbuka)</button>
+          <button type="button" id="btnSimFull" class="btn btn-danger">Kirim Kondisi Penuh (92%, Kunci &amp; Peringatan)</button>
         </div>
-        <p id="binStatusDesc" class="card-subtext">Menunggu telemetri pertama dari ESP32 Wokwi...</p>
-      </div>
 
-      <div class="card">
-        <div>
-          <div class="card-label">Status Tutup Otomatis</div>
-          <div id="lidStatusBadge" class="status-pill status-closed">TERTUTUP</div>
+        <form id="simCustomForm" class="sim-form">
+          <div class="field-group">
+            <label for="simCapacityInput">Kapasitas manual (<span id="simCapacityPreview">40</span>%)</label>
+            <input type="range" id="simCapacityInput" min="0" max="100" value="40">
+          </div>
+
+          <div class="field-group">
+            <label for="simLidSelect">Posisi tutup servo</label>
+            <select id="simLidSelect">
+              <option value="TERTUTUP">TERTUTUP (0 derajat)</option>
+              <option value="TERBUKA">TERBUKA (90 derajat)</option>
+            </select>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" id="btnSimCustom" class="btn btn-primary">Kirim Payload Manual</button>
+            <button type="button" id="btnSimAuto" class="btn btn-secondary" aria-pressed="false">Mulai Simulasi Bertahap</button>
+          </div>
+
+          <p id="simRuleHint" class="field-hint">Saat kapasitas mencapai 85%, status otomatis menjadi PENUH dan tutup terkunci.</p>
+        </form>
+      </section>
+
+      <section class="log-card" aria-labelledby="logHeading">
+        <div class="log-header">
+          <div class="log-title-wrap">
+            <h2 id="logHeading" class="section-title">Log Telemetri MQTT (JSON)</h2>
+            <span id="lastUpdate" class="card-subtext">Belum ada pembaruan</span>
+          </div>
+          <button type="button" id="btnClearLog" class="btn btn-ghost">Bersihkan Log</button>
         </div>
-        <p class="card-subtext">Aktuator Servo SG90 (0° Tertutup / 90° Terbuka)</p>
-      </div>
-    </div>
+        <div id="logBox" class="log-box" role="log" aria-live="polite" tabindex="0">
+          <div class="log-entry">Menunggu koneksi ke broker MQTT via WebSockets...</div>
+        </div>
+      </section>
+    </main>
 
-    <div class="log-card">
-      <div class="log-header">
-        <span class="card-label" style="margin-bottom: 0;">Log Telemetri MQTT (JSON)</span>
-        <span id="lastUpdate" class="card-subtext" style="margin-top: 0;">Belum ada pembaruan</span>
-      </div>
-      <div id="logBox" class="log-box">
-        <div class="log-entry">Menunggu koneksi ke broker MQTT via WebSockets...</div>
-      </div>
-    </div>
+    <footer class="page-footer">
+      <p>Dashboard Monitoring Smart Waste Bin | Topik MQTT: kelompokiot5</p>
+    </footer>
   </div>
 </body>
 </html>
