@@ -19,26 +19,21 @@ const UI = {
   setConnectionState(status, text) {
     this.elements.connDot.className = `dot ${status || 'connecting'}`;
     this.elements.connText.textContent = text;
+  },
 
+  setModeNote(text) {
     if (this.elements.simModeNote) {
-      if (status === 'connected') {
-        this.elements.simModeNote.textContent =
-          'Terhubung ke broker: tombol simulasi mem-publish payload JSON nyata via MQTT.';
-      } else {
-        this.elements.simModeNote.textContent =
-          'Broker belum terhubung: tombol simulasi langsung menjalankan simulasi lokal di dashboard.';
-      }
+      this.elements.simModeNote.textContent = text;
     }
   },
 
-  addLog(message) {
-    const now = new Date().toLocaleTimeString('id-ID');
+  appendLogEntry(timeText, message) {
     const entry = document.createElement('div');
     entry.className = 'log-entry';
 
     const timeSpan = document.createElement('span');
     timeSpan.className = 'log-time';
-    timeSpan.textContent = `[${now}]`;
+    timeSpan.textContent = `[${timeText}]`;
 
     entry.appendChild(timeSpan);
     entry.appendChild(document.createTextNode(` ${message}`));
@@ -46,6 +41,24 @@ const UI = {
 
     while (this.elements.logBox.children.length > 40) {
       this.elements.logBox.removeChild(this.elements.logBox.lastChild);
+    }
+  },
+
+  addLog(message) {
+    const now = new Date().toLocaleTimeString('id-ID');
+    this.appendLogEntry(now, message);
+    return now;
+  },
+
+  setLogs(entries, emptyMessage) {
+    this.elements.logBox.innerHTML = '';
+    if (!entries || entries.length === 0) {
+      this.addLog(emptyMessage);
+      return;
+    }
+
+    for (let i = entries.length - 1; i >= 0; i -= 1) {
+      this.appendLogEntry(entries[i].time, entries[i].message);
     }
   },
 

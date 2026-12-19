@@ -67,8 +67,14 @@
 
       <section class="sim-panel" aria-labelledby="simHeading">
         <div class="sim-header">
-          <h2 id="simHeading" class="section-title">Simulasi Pengiriman Data MQTT</h2>
-          <p id="simModeNote" class="sim-note">Mengirim payload JSON ke broker MQTT (atau simulasi lokal otomatis jika offline)</p>
+          <div class="sim-header-top">
+            <h2 id="simHeading" class="section-title">Mode Data &amp; Simulasi MQTT</h2>
+            <div class="mode-switch" role="group" aria-label="Pilih mode sumber data">
+              <button type="button" id="btnModeLive" class="btn btn-mode" aria-pressed="true">Mode Live</button>
+              <button type="button" id="btnModeSim" class="btn btn-mode" aria-pressed="false">Mode Simulasi</button>
+            </div>
+          </div>
+          <p id="simModeNote" class="sim-note">Mode Live aktif: dashboard mengikuti data MQTT asli (atau 0% jika belum ada data live).</p>
         </div>
 
         <div class="sim-presets" role="group" aria-label="Preset skenario simulasi">
@@ -94,7 +100,6 @@
           <div class="form-actions">
             <button type="submit" id="btnSimCustom" class="btn btn-primary">Kirim Payload Manual</button>
             <button type="button" id="btnSimAuto" class="btn btn-secondary" aria-pressed="false">Mulai Simulasi Bertahap</button>
-            <button type="button" id="btnSimReset" class="btn btn-ghost">Reset Simulasi</button>
           </div>
 
           <p id="simRuleHint" class="field-hint">Saat kapasitas mencapai 85%, status otomatis menjadi PENUH dan tutup terkunci.</p>
